@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Session Kalmar - FolkFriend Edition</title>
+    <style>
+        :root {
+            --primary-green: #1b5e20;
+            --folk-orange: #f57c00;
+            --bg-color: #f4f4f4;
+        }
+
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--bg-color); margin: 0; padding: 0; height: 100vh; display: flex; flex-direction: column; }
+
+        /* Navigation */
+        .tab-bar { display: flex; background: #222; z-index: 1000; box-shadow: 0 2px 5px rgba(0,0,0,0.3); }
+        .tab-btn { flex: 1; padding: 15px 5px; border: none; background: none; color: white; font-size: 13px; font-weight: bold; cursor: pointer; border-bottom: 3px solid transparent; }
+        .tab-btn.active { background: #333; border-bottom: 3px solid var(--folk-orange); color: var(--folk-orange); }
+
+        .content-container { flex: 1; position: relative; overflow: hidden; }
+        .tab-content { display: none; height: 100%; overflow-y: auto; padding: 15px; box-sizing: border-box; }
+        .tab-content.active { display: block; }
+        
+        /* iFrame för FolkFriend */
+        #folkfriendFrame { width: 100%; height: 100%; border: none; }
+
+        /* Din Tunebook Styling */
+        .search-box { width: 100%; padding: 12px; margin-bottom: 15px; border-radius: 8px; border: 1px solid #ccc; box-sizing: border-box; font-size: 16px; }
+        .set-card { background: white; border-radius: 8px; margin-bottom: 10px; border-left: 8px solid var(--primary-green); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .set-header { background: #f9f9f9; padding: 8px 12px; font-size: 11px; font-weight: bold; color: #666; border-bottom: 1px solid #eee; }
+        .tune-item { display: flex; align-items: center; padding: 12px; gap: 10px; border-bottom: 1px solid #f0f0f0; }
+        .tune-info { flex-grow: 1; }
+        .tune-title { font-weight: 600; font-size: 15px; display: block; }
+        .tune-meta { font-size: 11px; color: #777; }
+
+        .btn { text-decoration: none; padding: 8px 12px; border-radius: 4px; font-size: 12px; font-weight: bold; color: white; background: #007bff; }
+        .btn-audio { background: #2e7d32; }
+        .btn-send { background: var(--folk-orange); border: none; cursor: pointer; }
+
+        /* Flytande knapp för snabb-sök */
+        .helper-text { font-size: 12px; color: #666; text-align: center; margin-bottom: 10px; font-style: italic; }
+    </style>
+</head>
+<body>
+
+<div class="tab-bar">
+    <button class="tab-btn active" onclick="openTab('parm')">Min Tunebook</button>
+    <button class="tab-btn" onclick="openTab('finder')">FolkFriend App</button>
+</div>
+
+<div class="content-container">
+    <div id="parm" class="tab-content active">
+        <div class="helper-text">Klicka på orange knapp för att skicka låten till FolkFriend</div>
+        <input type="text" id="searchInput" class="search-box" onkeyup="filterTunes()" placeholder="Sök i din lista...">
+        
+        <div id="tuneContainer">
+            </div>
+    </div>
+
+    <div id="finder" class="tab-content" style="padding: 0;">
+        <iframe src="https://folkfriend.app" id="folkfriendFrame"></iframe>
+    </div>
+</div>
+
+<script>
+    // Din data baserad på filerna du laddat upp
+    const myTunebook = [
+        { title: "The Kesh Jig", set: "The Kesh Set 🍀", key: "G", sheet: "https://thesession.org/tunes/55" },
+        { title: "The Legacy Jig", set: "LÄXOR", key: "G", sheet: "https://thesession.org/tunes/405" },
+        { title: "Farewell to Erin", set: "LÄXOR", key: "Ador", sheet: "https://thesession.org/tunes/4403" },
+        { title: "Tam lin 🏴󠁧󠁢󠁳󠁣󠁴󠁿", set: "LÄXOR", key: "Am", sheet: "https://thesession.org/tunes/303" },
+        { title: "Ballydesmond polka 1", set: "Ballydesmond Set 🍀", key: "D", sheet: "https://thesession.org/tunes/238" },
+        { title: "Merry Blacksmith", set: "The Kesh Set 🍀", key: "D", sheet: "https://thesession.org/tunes/187" }
+    ];
+
+    function renderList() {
+        const container = document.getElementById('tuneContainer');
+        container.innerHTML = '';
+        myTunebook.forEach(t => {
+            container.innerHTML += `
+                <div class="set-card">
+                    <div class="set-header">${t.set}</div>
+                    <div class="tune-item">
+                        <div class="tune-info">
+                            <span class="tune-title">${t.title}</span>
+                            <span class="tune-meta">${t.key}</span>
+                        </div>
+                        <button class="btn btn-send" onclick="sendToFolkFriend('${t.title}')">FF 🔍</button>
+                        <a href="${t.sheet}" target="_blank" class="btn">Noter</a>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    // Skicka låtnamn till FolkFriend-fliken
+    function sendToFolkFriend(title) {
+        const frame = document.getElementById('folkfriendFrame');
+        const url = `https://folkfriend.app/?q=${encodeURIComponent(title)}`;
+        frame.src = url;
+        
+        // Växla flik automatiskt
+        openTab('finder');
+        document.querySelectorAll('.tab-btn')[1].classList.add('active');
+        document.querySelectorAll('.tab-btn')[0].classList.remove('active');
+    }
+
+    function filterTunes() {
+        let val = document.getElementById('searchInput').value.toLowerCase();
+        let cards = document.getElementsByClassName('set-card');
+        for(let card of cards) {
+            card.style.display = card.innerText.toLowerCase().includes(val) ? "" : "none";
+        }
+    }
+
+    function openTab(id) {
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        // Hanterar klicket från menyn
+        if(event && event.currentTarget) event.currentTarget.classList.add('active');
+    }
+
+    renderList();
+</script>
+
+</body>
+</html>
